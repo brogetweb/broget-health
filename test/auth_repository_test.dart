@@ -7,6 +7,17 @@ class TestUser extends Fake implements User {
   @override
   String? displayName;
   @override
+  String get email => 'sam@example.com';
+  bool reauthenticated = false;
+  @override
+  Future<UserCredential> reauthenticateWithCredential(
+    AuthCredential credential,
+  ) async {
+    reauthenticated = true;
+    return TestCredential(this);
+  }
+
+  @override
   bool get emailVerified => refreshed;
   @override
   Future<void> updateDisplayName(String? value) async {
@@ -74,6 +85,15 @@ class TestAuth extends Fake implements FirebaseAuth {
 }
 
 void main() {
+  test(
+    'reauthentication refreshes the ID token before account deletion',
+    () async {
+      final auth = TestAuth();
+      await AuthRepository(auth).reauthenticate('current-password');
+      expect(auth.user.reauthenticated, isTrue);
+      expect(auth.user.forceToken, isTrue);
+    },
+  );
   test(
     'registration accepts six characters and rejects five before calling Firebase',
     () async {

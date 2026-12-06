@@ -9,7 +9,7 @@ Do not post credentials, private health records, session tokens or exploit detai
 ## Authentication and authorization
 
 - Firebase Authentication manages passwords, account sessions, verification and password-reset emails. MongoDB does not store passwords or Firebase session tokens.
-- The app's minimum password length is **6 characters**, consistent with Firebase's default policy. Registration validation and weak-password messages use one shared constant. Any future Firebase console policy change must be reflected in client validation.
+- The app's minimum password length is **6 characters**, consistent with Firebase's default policy; all-space passwords are rejected. Registration validation and weak-password messages use one shared constant. Any future Firebase console policy change must be reflected in client validation.
 - The backend verifies Firebase ID-token signature, project/audience, expiry and revocation. Every private query uses the verified UID, not a client-supplied account identifier.
 - Production and staging require Firebase App Check in addition to authentication. Configure authorized web domains, Android signing certificates and the applicable attestation providers. There is no hosted emulator bypass.
 - AI/photo upload and food-search endpoints require verified email. Account deletion requires recent authentication and explicit confirmation. Per-IP and per-account quotas limit API usage.

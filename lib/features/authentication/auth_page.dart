@@ -10,6 +10,7 @@ import '../../widgets/brand_logo.dart';
 import '../../widgets/required_label.dart';
 import '../../widgets/password_field.dart';
 import '../../core/config/password_policy.dart';
+import '../../core/config/form_validation.dart';
 import 'terms_consent.dart';
 
 class AuthPage extends ConsumerStatefulWidget {
@@ -45,7 +46,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
     // Close the old native editing connection before validation or an async
     // auth attempt; refocus after failure opens a fresh editable connection.
     FocusScope.of(context).unfocus();
-    if (!form.currentState!.validate()) return;
+    if (!validateAndReveal(form)) return;
     final enteredName = name.text,
         enteredEmail = email.text,
         enteredPassword = password.text;
@@ -154,7 +155,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                           ),
                           maxLength: 80,
                           autofillHints: const [AutofillHints.name],
-                          validator: requiredText,
+                          validator: validateName,
                         ),
                         const SizedBox(height: 12),
                       ],

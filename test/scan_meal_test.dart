@@ -8,8 +8,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
+import 'package:image_picker/image_picker.dart';
 
 class TestImages extends FoodImageService {
+  @override
+  Future<Uint8List?> pick(ImageSource source) => recover();
   @override
   Future<Uint8List?> recover() async =>
       Uint8List.fromList(img.encodePng(img.Image(width: 2, height: 2)));
@@ -46,6 +49,74 @@ class TestScanAi implements HealthBrogetService {
 }
 
 void main() {
+  testWidgets(
+    'adding photos preserves earlier selections and supports removal',
+    (tester) async {
+      tester.view.physicalSize = const Size(700, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [foodImageServiceProvider.overrideWithValue(TestImages())],
+          child: const MaterialApp(home: Scaffold(body: ScannerPage())),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (var count = 2; count <= 4; count++) {
+        await tester.tap(find.widgetWithText(FilledButton, 'Add photo'));
+        await tester.pumpAndSettle();
+        expect(find.text('$count of 4 photos · one meal'), findsOneWidget);
+        expect(find.byType(Image), findsNWidgets(count));
+      }
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Add photo'),
+            )
+            .onPressed,
+        isNull,
+      );
+      await tester.tap(find.text('Remove photo 2'));
+      await tester.pumpAndSettle();
+      expect(find.text('3 of 4 photos · one meal'), findsOneWidget);
+      expect(find.byType(Image), findsNWidgets(3));
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Add photo'),
+            )
+            .onPressed,
+        isNotNull,
+      );
+    },
+  );
+
+  test('combined scan retains every selected image within request limits', () {
+    Uint8List solid(int r, int g, int b) {
+      final image = img.Image(width: 32, height: 32);
+      img.fill(image, color: img.ColorRgb8(r, g, b));
+      return Uint8List.fromList(img.encodePng(image));
+    }
+
+    final output = composeFoodImages([
+      solid(255, 0, 0),
+      solid(0, 255, 0),
+      solid(0, 0, 255),
+    ]);
+    final decoded = img.decodeJpg(output)!;
+    expect(decoded.width, 1280);
+    expect(decoded.height, 1280);
+    expect(decoded.getPixel(320, 320).r, greaterThan(200));
+    expect(decoded.getPixel(960, 320).g, greaterThan(200));
+    expect(decoded.getPixel(320, 960).b, greaterThan(200));
+    expect(output.length, lessThan(2 * 1024 * 1024));
+    expect(() => composeFoodImages([]), throwsA(anything));
+    expect(
+      () => composeFoodImages(List.filled(5, solid(0, 0, 0))),
+      throwsA(anything),
+    );
+  });
   testWidgets('photo scan prefills an editable meal without food matching', (
     tester,
   ) async {

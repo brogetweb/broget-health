@@ -349,36 +349,44 @@ class DaySelector extends StatelessWidget {
   final DateTime day;
   final ValueChanged<DateTime> onChange;
   @override
-  Widget build(BuildContext context) => Wrap(
-    crossAxisAlignment: WrapCrossAlignment.center,
-    spacing: 8,
-    children: [
-      IconButton(
-        tooltip: 'Previous day',
-        onPressed: () => onChange(DateTime(day.year, day.month, day.day - 1)),
-        icon: const Icon(Icons.chevron_left),
-      ),
-      OutlinedButton.icon(
-        onPressed: () async {
-          final d = await showDatePicker(
-            context: context,
-            initialDate: day,
-            firstDate: DateTime(2020),
-            lastDate: DateTime.now(),
-          );
-          if (d != null) onChange(d);
-        },
-        icon: const Icon(Icons.calendar_today_outlined, size: 18),
-        label: Text(DateFormat('EEE, d MMM yyyy').format(day)),
-      ),
-      IconButton(
-        tooltip: 'Next day',
-        onPressed: day.isBefore(dayStart(DateTime.now()))
-            ? () => onChange(DateTime(day.year, day.month, day.day + 1))
-            : null,
-        icon: const Icon(Icons.chevron_right),
-      ),
-    ],
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: 350),
+    child: Row(
+      children: [
+        IconButton(
+          tooltip: 'Previous day',
+          onPressed: () => onChange(DateTime(day.year, day.month, day.day - 1)),
+          icon: const Icon(Icons.chevron_left),
+        ),
+        Expanded(
+          child: OutlinedButton.icon(
+            key: const ValueKey('overview-date'),
+            onPressed: () async {
+              final d = await showDatePicker(
+                context: context,
+                initialDate: day,
+                firstDate: DateTime(2020),
+                lastDate: DateTime.now(),
+              );
+              if (d != null) onChange(d);
+            },
+            icon: const Icon(Icons.calendar_today_outlined, size: 18),
+            label: Text(
+              DateFormat('EEE, d MMM yyyy').format(day),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ),
+        IconButton(
+          tooltip: 'Next day',
+          onPressed: day.isBefore(dayStart(DateTime.now()))
+              ? () => onChange(DateTime(day.year, day.month, day.day + 1))
+              : null,
+          icon: const Icon(Icons.chevron_right),
+        ),
+      ],
+    ),
   );
 }
 

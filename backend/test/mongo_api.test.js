@@ -52,6 +52,17 @@ const meal = (id = randomUUID()) => ({ id, mealType: 'lunch', eatenAt: '2026-01-
   foods: [{ food: { id: 'label:rice', name: 'Rice', attribution: 'User-entered label: rice',
     per100g: { calories: 130, protein: 3, carbs: 28, fat: 1, fiber: null } }, grams: 100, source: 'user_entered', confidence: null }] });
 
+test('profile and bootstrap reject digits and punctuation in names, including direct API calls', async () => {
+  for (const name of ['Sam123', 'Sam@', '12345']) {
+    assert.equal((await call('name-check', 'put', '/profile').send({ name, health: null })).status, 400);
+    assert.equal((await call('name-check', 'post', '/account/bootstrap').send({ name })).status, 400);
+  }
+  for (const name of ['Sam Kumar', 'Élodie', 'सुधीर', 'ಸುಧೀರ್']) {
+    const result = await call('name-check', 'put', '/profile').send({ name, health: null });
+    assert.equal(result.status, 200); assert.equal(result.body.profile.name, name);
+  }
+});
+
 test('Render CORS allows explicit Firebase Hosting domains and rejects an unknown website', async () => {
   for (const origin of ['https://app.example.com', 'https://project.firebaseapp.com']) {
     const result = await request(app).options('/api/profile').set('Origin', origin)

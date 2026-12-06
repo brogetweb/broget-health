@@ -80,30 +80,34 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
               reload();
             }),
           ),
-          OutlinedButton.icon(
-            onPressed: () async {
-              final date = await showDatePicker(
-                context: context,
-                initialDate: anchor.isAfter(DateTime.now())
-                    ? DateTime.now()
-                    : anchor,
-                firstDate: DateTime(2020),
-                lastDate: DateTime.now(),
-              );
-              if (date != null) {
-                setState(() {
-                  anchor = date;
-                  reload();
-                });
-              }
-            },
-            icon: const Icon(Icons.calendar_today_outlined),
-            label: Text(
-              period == 'year'
-                  ? '${anchor.year}'
-                  : period == 'month'
-                  ? DateFormat('MMMM yyyy').format(anchor)
-                  : DateFormat('d MMM yyyy').format(anchor),
+          SizedBox(
+            width: 210,
+            child: OutlinedButton.icon(
+              key: const ValueKey('reports-date'),
+              onPressed: () async {
+                final date = await showDatePicker(
+                  context: context,
+                  initialDate: anchor.isAfter(DateTime.now())
+                      ? DateTime.now()
+                      : anchor,
+                  firstDate: DateTime(2020),
+                  lastDate: DateTime.now(),
+                );
+                if (date != null) {
+                  setState(() {
+                    anchor = date;
+                    reload();
+                  });
+                }
+              },
+              icon: const Icon(Icons.calendar_today_outlined),
+              label: Text(
+                period == 'year'
+                    ? '${anchor.year}'
+                    : period == 'month'
+                    ? DateFormat('MMMM yyyy').format(anchor)
+                    : DateFormat('d MMM yyyy').format(anchor),
+              ),
             ),
           ),
           IconButton(

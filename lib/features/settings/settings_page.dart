@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -13,6 +12,7 @@ import '../../data/repositories/repositories.dart';
 import '../../services/ai/health_broget_service.dart';
 import '../../widgets/common.dart';
 import 'personalization_panel.dart';
+import 'account_deletion_dialog.dart';
 
 class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({super.key});
@@ -56,62 +56,21 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     }
   }, 'Preferences saved');
   Future<void> deleteAccount() async {
-    final password = TextEditingController(),
-        confirmation = TextEditingController();
+    if (busy) return;
+    final auth = ref.read(authRepositoryProvider);
+    final api = ref.read(apiProvider);
     final accepted = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete your account permanently?'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                'Your profile, meals and chat will be permanently removed. Enter your password and type DELETE to confirm.',
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: password,
-                obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'Current password',
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: confirmation,
-                decoration: const InputDecoration(labelText: 'Type DELETE'),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (confirmation.text == 'DELETE' && password.text.isNotEmpty) {
-                Navigator.pop(ctx, true);
-              }
-            },
-            child: const Text('Delete account'),
-          ),
-        ],
+      barrierDismissible: false,
+      builder: (_) => AccountDeletionDialog(
+        onDelete: (password) async {
+          await auth.reauthenticate(password);
+          await api.deleteAccount();
+        },
       ),
     );
-    final enteredPassword = password.text;
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-    password.dispose();
-    confirmation.dispose();
-    if (accepted != true || !mounted) return;
-    await run(() async {
-      await ref.read(authRepositoryProvider).reauthenticate(enteredPassword);
-      await ref.read(apiProvider).deleteAccount();
-      await FirebaseAuth.instance.signOut();
-    }, 'Your account is locked and deletion has been requested');
+    if (accepted != true) return;
+    await auth.signOut();
   }
 
   @override

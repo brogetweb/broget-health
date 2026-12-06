@@ -20,7 +20,8 @@ class ScannerPage extends ConsumerStatefulWidget {
 class _ScannerPageState extends ConsumerState<ScannerPage> {
   late final images = ref.read(foodImageServiceProvider);
   final referenceText = TextEditingController();
-  Uint8List? bytes;
+  final List<Uint8List> photos = [];
+  Uint8List? scanBytes;
   AIAnalysis? analysis;
   final Map<int, MealFood> confirmed = {};
   bool reference = false, consent = false, busy = false;
@@ -36,7 +37,12 @@ class _ScannerPageState extends ConsumerState<ScannerPage> {
   Future<void> recover() async {
     try {
       final recovered = await images.recover();
-      if (recovered != null && mounted) setState(() => bytes = recovered);
+      if (recovered != null && mounted && photos.length < 4) {
+        setState(() {
+          photos.add(recovered);
+          resetAnalysis();
+        });
+      }
     } catch (e) {
       if (mounted) setState(() => error = friendlyError(e));
     }
@@ -49,6 +55,7 @@ class _ScannerPageState extends ConsumerState<ScannerPage> {
   }
 
   Future<void> pick(ImageSource source) async {
+    if (busy || photos.length >= 4) return;
     setState(() {
       busy = true;
       error = null;
@@ -57,11 +64,9 @@ class _ScannerPageState extends ConsumerState<ScannerPage> {
       final image = await images.pick(source);
       if (image != null && mounted) {
         setState(() {
-          bytes = image;
+          photos.add(image);
           photoTime = DateTime.now();
-          analysis = null;
-          confirmed.clear();
-          id = const Uuid().v4();
+          resetAnalysis();
         });
       }
     } catch (e) {
@@ -72,16 +77,19 @@ class _ScannerPageState extends ConsumerState<ScannerPage> {
   }
 
   Future<void> analyze() async {
-    if (bytes == null || !consent) return;
+    if (photos.isEmpty || !consent) return;
     setState(() {
       busy = true;
       error = null;
     });
     try {
+      scanBytes = photos.length == 1
+          ? photos.single
+          : await compute(composeFoodImages, List<Uint8List>.of(photos));
       final result = await ref
           .read(aiServiceProvider)
           .analyzeFoodImage(
-            bytes!,
+            scanBytes!,
             reference: reference,
             referenceDescription: referenceText.text,
           );
@@ -139,7 +147,7 @@ class _ScannerPageState extends ConsumerState<ScannerPage> {
         mealType: analysis!.mealType,
         stableId: id,
         eatenAt: photoTime,
-        photoBytes: bytes,
+        photoBytes: scanBytes,
       );
       if (saved == true) {
         if (mounted) {
@@ -148,7 +156,8 @@ class _ScannerPageState extends ConsumerState<ScannerPage> {
             return;
           }
           setState(() {
-            bytes = null;
+            photos.clear();
+            scanBytes = null;
             analysis = null;
             confirmed.clear();
             id = const Uuid().v4();
@@ -172,7 +181,7 @@ class _ScannerPageState extends ConsumerState<ScannerPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (bytes == null)
+            if (photos.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 32),
                 child: Column(
@@ -184,37 +193,69 @@ class _ScannerPageState extends ConsumerState<ScannerPage> {
                   ],
                 ),
               ),
-            if (bytes != null)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: Image.memory(
-                  bytes!,
-                  height: 280,
-                  fit: BoxFit.contain,
-                  semanticLabel: 'Selected food photograph',
-                ),
+            if (photos.isNotEmpty) ...[
+              Text('${photos.length} of 4 photos · one meal'),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  for (var i = 0; i < photos.length; i++)
+                    SizedBox(
+                      width: 145,
+                      child: Column(
+                        children: [
+                          Image.memory(
+                            photos[i],
+                            height: 120,
+                            fit: BoxFit.contain,
+                            semanticLabel: 'Selected food photograph ${i + 1}',
+                          ),
+                          TextButton.icon(
+                            onPressed: busy
+                                ? null
+                                : () => setState(() {
+                                    photos.removeAt(i);
+                                    resetAnalysis();
+                                  }),
+                            icon: const Icon(Icons.close),
+                            label: Text('Remove photo ${i + 1}'),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
               ),
+            ],
             const SizedBox(height: 20),
             Wrap(
               spacing: 12,
               runSpacing: 12,
               children: [
                 FilledButton.icon(
-                  onPressed: busy ? null : () => pick(ImageSource.gallery),
+                  onPressed: busy || photos.length >= 4
+                      ? null
+                      : () => pick(ImageSource.gallery),
                   icon: const Icon(Icons.upload_outlined),
-                  label: Text(
-                    bytes == null ? 'Choose a photo' : 'Choose another photo',
-                  ),
+                  label: Text(photos.isEmpty ? 'Choose a photo' : 'Add photo'),
                 ),
                 if (!kIsWeb ||
                     defaultTargetPlatform == TargetPlatform.android ||
                     defaultTargetPlatform == TargetPlatform.iOS)
                   OutlinedButton.icon(
-                    onPressed: busy ? null : () => pick(ImageSource.camera),
+                    onPressed: busy || photos.length >= 4
+                        ? null
+                        : () => pick(ImageSource.camera),
                     icon: const Icon(Icons.camera_alt_outlined),
                     label: const Text('Use camera'),
                   ),
               ],
+            ),
+            const Padding(
+              padding: EdgeInsets.only(top: 12),
+              child: Text(
+                'Add up to 4 photos of different items in the same meal. Avoid photographing the same portion twice. Photos are analyzed together and, if retained, saved as one collage.',
+              ),
             ),
             if (kIsWeb)
               const Padding(
@@ -246,7 +287,7 @@ class _ScannerPageState extends ConsumerState<ScannerPage> {
               value: consent,
               onChanged: busy ? null : (v) => setState(() => consent = v!),
               title: const Text(
-                'I agree to process this food image for analysis.',
+                'I agree to process these food photos for analysis.',
               ),
               subtitle: const Text(
                 'The resized photo is sent for analysis. You can choose whether to save it privately with your meal on the review screen. Avoid people and private information.',
@@ -260,7 +301,7 @@ class _ScannerPageState extends ConsumerState<ScannerPage> {
               ),
             const SizedBox(height: 16),
             FilledButton.icon(
-              onPressed: busy || bytes == null || !consent ? null : analyze,
+              onPressed: busy || photos.isEmpty || !consent ? null : analyze,
               icon: const Icon(Icons.auto_awesome_outlined),
               label: Text(error == null ? 'Analyze food' : 'Retry analysis'),
             ),
@@ -318,4 +359,12 @@ class _ScannerPageState extends ConsumerState<ScannerPage> {
         ),
     ],
   );
+
+  void resetAnalysis() {
+    error = null;
+    scanBytes = null;
+    analysis = null;
+    confirmed.clear();
+    id = const Uuid().v4();
+  }
 }

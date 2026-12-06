@@ -54,6 +54,13 @@ class MealEditor extends ConsumerStatefulWidget {
 }
 
 class _MealEditorState extends ConsumerState<MealEditor> {
+  final scroll = ScrollController();
+  @override
+  void dispose() {
+    scroll.dispose();
+    super.dispose();
+  }
+
   late final id = widget.meal?.id ?? widget.stableId ?? const Uuid().v4();
   late String type = widget.meal?.mealType ?? widget.initialType ?? 'lunch';
   late DateTime eatenAt =
@@ -126,27 +133,41 @@ class _MealEditorState extends ConsumerState<MealEditor> {
   }
 
   Future<void> chooseTime() async {
-    final date = await showDatePicker(
-      context: context,
-      initialDate: eatenAt,
-      firstDate: DateTime(2020),
-      lastDate: DateTime.now(),
-    );
-    if (date == null || !mounted) return;
-    final time = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(eatenAt),
-    );
-    if (time != null && mounted) {
-      setState(
-        () => eatenAt = DateTime(
-          date.year,
-          date.month,
-          date.day,
-          time.hour,
-          time.minute,
-        ),
+    FocusScope.of(context).unfocus();
+    final originalOffset = scroll.hasClients ? scroll.offset : 0.0;
+    try {
+      final date = await showDatePicker(
+        context: context,
+        initialDate: eatenAt.isAfter(DateTime.now()) ? DateTime.now() : eatenAt,
+        firstDate: DateTime(2020),
+        lastDate: DateTime.now(),
       );
+      if (date == null || !mounted) return;
+      final time = await showTimePicker(
+        context: context,
+        initialTime: TimeOfDay.fromDateTime(eatenAt),
+      );
+      if (time != null && mounted) {
+        setState(
+          () => eatenAt = DateTime(
+            date.year,
+            date.month,
+            date.day,
+            time.hour,
+            time.minute,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (scroll.hasClients) {
+            scroll.jumpTo(
+              originalOffset.clamp(0.0, scroll.position.maxScrollExtent),
+            );
+          }
+        });
+      }
     }
   }
 
@@ -155,6 +176,7 @@ class _MealEditorState extends ConsumerState<MealEditor> {
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 650),
       child: SingleChildScrollView(
+        controller: scroll,
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -205,10 +227,15 @@ class _MealEditorState extends ConsumerState<MealEditor> {
             ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
+              key: const ValueKey('meal-date-time'),
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 60)),
               onPressed: busy ? null : chooseTime,
               icon: const Icon(Icons.schedule),
               label: Text(
                 DateFormat('EEE, d MMM yyyy · h:mm a').format(eatenAt),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
             const SizedBox(height: 16),

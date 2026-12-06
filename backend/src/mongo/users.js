@@ -7,7 +7,8 @@ export const healthSchema = z.object({
   activity: z.enum(['sedentary', 'light', 'moderate', 'active']), goal: z.enum(['track', 'maintain', 'lose', 'gain']),
   diet: z.string().max(160), allergies: z.string().max(300), restrictions: z.string().max(300), specialCare: z.boolean(),
 }).strict();
-const profileSchema = z.object({ name: z.string().trim().min(1).max(80), health: healthSchema.nullable() }).strict();
+export const nameSchema = z.string().trim().min(1).max(80).regex(/^[\p{L}\p{M}]+(?: +[\p{L}\p{M}]+)*$/u);
+const profileSchema = z.object({ name: nameSchema, health: healthSchema.nullable() }).strict();
 
 // Updating the owner document is a serialization fence, not just a snapshot read.
 // Every private write and deletion must acquire it in its MongoDB transaction.
@@ -26,7 +27,8 @@ export function userStore(database) {
   return Object.freeze({
     async ensure(userId, accountName = '') {
       ownerId(userId);
-      const name = typeof accountName === 'string' ? accountName.trim().slice(0, 80) : '';
+      const parsedName = nameSchema.safeParse(accountName);
+      const name = parsedName.success ? parsedName.data : '';
       const now = new Date();
       // A tombstone remains in users after deletion. Never upsert over it.
       try {

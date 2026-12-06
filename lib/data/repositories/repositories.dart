@@ -1,5 +1,6 @@
 import '../../services/api_watch.dart';
 import '../../core/config/password_policy.dart';
+import '../../core/config/form_validation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/models.dart';
@@ -69,7 +70,8 @@ class AuthRepository {
   }
 
   Future<bool> register(String name, String email, String password) async {
-    if (password.length < minimumPasswordLength) {
+    if (validateName(name) != null) throw const FormatException('Invalid name');
+    if (validatePassword(password) != null) {
       throw FirebaseAuthException(code: 'weak-password');
     }
     final credential = await auth.createUserWithEmailAndPassword(
@@ -109,6 +111,8 @@ class AuthRepository {
     await user.reauthenticateWithCredential(
       EmailAuthProvider.credential(email: user.email!, password: password),
     );
+    // The API checks auth_time, which must come from the refreshed ID token.
+    await auth.currentUser!.getIdToken(true);
   }
 }
 
@@ -135,7 +139,7 @@ class UserRepository {
   }
 
   Future<void> save(String uid, String name, HealthProfile health) async {
-    if (!health.valid || name.trim().isEmpty || name.length > 80) {
+    if (!health.valid || validateName(name) != null) {
       throw const FormatException('Invalid profile');
     }
     await api.forUser(

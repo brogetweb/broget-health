@@ -65,7 +65,8 @@ Keep the existing private Android signing key so users can install future update
 
 ## Behaviour and limits
 
-- Registration uses a 6-character password minimum. Required fields display a red asterisk, and privacy/terms links preserve the registration form when returning from the policy pages.
+- Registration requires at least 6 characters and rejects passwords made entirely of spaces. Names accept Unicode letters and spaces; digits and punctuation are rejected in the app and profile API. Required fields display a red asterisk and specific validation messages.
+- Scan up to four photos of different items in one meal. Photos remain individually removable before analysis and are combined into one bounded image for analysis and optional private retention. Avoid duplicate views of the same portion.
 - Photo estimates are reviewed and editable before saving. Optional photo retention is selected in the meal review; manual meals work without photos.
 - Meals and daily summary changes commit atomically. Calendar reports preserve the user's reporting timezone.
 - Assistant context uses bounded recent history and summaries, with owner-scoped date tools. AI changes require user confirmation.

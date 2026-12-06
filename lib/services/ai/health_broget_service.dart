@@ -125,7 +125,8 @@ class HealthBrogetApi implements HealthBrogetService {
     if (response.statusCode >= 400) {
       throw AppError(data['code'] as String? ?? 'service-unavailable');
     }
-    if (method != 'GET') refreshData();
+    // Deletion locks the profile; do not race a refetch against sign-out.
+    if (method != 'GET' && path != '/account') refreshData();
     return data;
   }
 

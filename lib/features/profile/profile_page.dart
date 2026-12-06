@@ -7,6 +7,7 @@ import '../../core/errors/app_error.dart';
 import '../../widgets/common.dart';
 import '../../widgets/brand_logo.dart';
 import '../../widgets/required_label.dart';
+import '../../core/config/form_validation.dart';
 
 class ProfilePage extends ConsumerStatefulWidget {
   const ProfilePage({super.key, this.onboarding = false});
@@ -83,7 +84,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     specialCare: care,
   );
   Future<void> save() async {
-    if (!form.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
+    if (!validateAndReveal(form)) return;
     setState(() {
       busy = true;
       error = null;
@@ -113,14 +115,15 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   }) => TextFormField(
     controller: c,
     keyboardType: TextInputType.numberWithOptions(decimal: !integer),
-    decoration: InputDecoration(label: RequiredLabel(label)),
+    decoration: InputDecoration(label: RequiredLabel(label), errorMaxLines: 3),
     validator: (v) {
-      final n = double.tryParse(v ?? '');
+      if (v == null || v.trim().isEmpty) return 'Enter ${label.toLowerCase()}';
+      final n = double.tryParse(v);
       return n == null ||
               !n.isFinite ||
               n < min ||
               n > max ||
-              integer && n != n.roundToDouble()
+              integer && int.tryParse(v) == null
           ? 'Enter ${integer ? 'a whole number' : 'a value'} from $min to $max'
           : null;
     },
@@ -174,7 +177,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                   decoration: const InputDecoration(
                     label: RequiredLabel('Name'),
                   ),
-                  validator: requiredText,
+                  validator: validateName,
                 ),
                 Text(ref.watch(sessionProvider).value?.email ?? ''),
                 const SizedBox(height: 28),

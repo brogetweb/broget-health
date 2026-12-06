@@ -198,11 +198,26 @@ Future<bool> confirmAction(
     false;
 String? requiredText(String? value) =>
     value == null || value.trim().isEmpty ? 'This field is required' : null;
-String? validEmail(String? value) =>
-    value != null &&
-        RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(value.trim())
+String? validEmail(String? value) => value == null || value.trim().isEmpty
+    ? 'Enter your email address'
+    : RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(value.trim())
     ? null
     : 'Enter a valid email';
+
+bool validateAndReveal(GlobalKey<FormState> form) {
+  final invalid = form.currentState!.validateGranularly();
+  if (invalid.isEmpty) return true;
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (invalid.first.mounted) {
+      Scrollable.ensureVisible(
+        invalid.first.context,
+        duration: const Duration(milliseconds: 200),
+        alignment: .15,
+      );
+    }
+  });
+  return false;
+}
 
 class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.child, required this.location});

@@ -37,6 +37,39 @@ Uint8List compressFoodImage(Uint8List bytes) {
 
 final foodImageServiceProvider = Provider((ref) => FoodImageService());
 
+// One bounded request and one private image retain every selected photograph.
+Uint8List composeFoodImages(List<Uint8List> photos) {
+  if (photos.isEmpty || photos.length > 4) {
+    throw const AppError('invalid-image');
+  }
+  if (photos.length == 1) return photos.single;
+  final canvas = img.Image(
+    width: 1280,
+    height: photos.length == 2 ? 640 : 1280,
+  );
+  img.fill(canvas, color: img.ColorRgb8(255, 255, 255));
+  for (var i = 0; i < photos.length; i++) {
+    final decoded = img.decodeImage(photos[i]);
+    if (decoded == null) throw const AppError('invalid-image');
+    final scale =
+        620 / (decoded.width > decoded.height ? decoded.width : decoded.height);
+    final resized = img.copyResize(
+      decoded,
+      width: (decoded.width * scale).round().clamp(1, 620),
+      height: (decoded.height * scale).round().clamp(1, 620),
+    );
+    img.compositeImage(
+      canvas,
+      resized,
+      dstX: (i % 2) * 640 + (640 - resized.width) ~/ 2,
+      dstY: (i ~/ 2) * 640 + (640 - resized.height) ~/ 2,
+    );
+  }
+  return compressFoodImage(
+    Uint8List.fromList(img.encodeJpg(canvas, quality: 85)),
+  );
+}
+
 class FoodImageService {
   final picker = ImagePicker();
   Future<Uint8List?> pick(ImageSource source) async {

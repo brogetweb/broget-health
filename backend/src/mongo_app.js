@@ -2,7 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import { z } from 'zod';
 import { createHash, randomUUID } from 'node:crypto';
-import { userStore, activeOwner } from './mongo/users.js';
+import { userStore, activeOwner, nameSchema } from './mongo/users.js';
 import { mealStore } from './mongo/meals.js';
 import { chatStore } from './mongo/chat.js';
 import { reminderStore } from './mongo/reminders.js';
@@ -73,7 +73,7 @@ export function createApp({ database, identity, media, worker, publicAppOrigin, 
   api.get('/profile', (req, res) => res.json({ profile: req.profile }));
   api.put('/profile', async (req, res) => res.json({ profile: await users.save(req.uid, req.body) }));
   api.post('/account/bootstrap', async (req, res) => {
-    const { name } = z.object({ name: z.string().trim().max(80) }).strict().parse(req.body);
+    const { name } = z.object({ name: z.union([z.literal(''), nameSchema]) }).strict().parse(req.body);
     res.json({ profile: await users.ensure(req.uid, name) });
   });
   api.get('/settings', async (req, res) => res.json(await users.preferences(req.uid)));
