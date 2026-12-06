@@ -382,10 +382,14 @@ class SessionGate extends ConsumerWidget {
       );
     }
     final profile = ref.watch(profileProvider);
-    if (session.value != null && profile.isLoading) {
+    if (session.value != null &&
+        profile.isLoading &&
+        !endsAccountSession(profile.error)) {
       return const Scaffold(body: Center(child: LoadingPanel()));
     }
-    if (profile.hasError) {
+    if (session.value != null &&
+        profile.hasError &&
+        !endsAccountSession(profile.error)) {
       return Scaffold(
         body: ErrorPanel(
           error: profile.error!,

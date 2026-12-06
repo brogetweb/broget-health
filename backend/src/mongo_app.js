@@ -190,8 +190,10 @@ export function createApp({ database, identity, media, worker, publicAppOrigin, 
   api.delete('/account', async (req, res) => {
     if (!Number.isFinite(req.authTime) || Date.now() / 1000 - req.authTime > 300) throw new StoreError(401, 'recent-login-required');
     z.object({ confirmation: z.literal('DELETE') }).strict().parse(req.body);
-    await users.beginDeletion(req.uid); await worker.run();
-    res.json({ ok: true, deletionQueued: true });
+    // A durable lock/job is the acknowledgement. External cleanup belongs to
+    // the server worker, not the HTTP request the client needs to sign out.
+    await users.beginDeletion(req.uid);
+    res.status(202).json({ ok: true, deletionQueued: true });
   });
   api.put('/admin/foods/:id', async (req, res) => {
     if (!req.admin) throw new StoreError(403, 'unauthorized');

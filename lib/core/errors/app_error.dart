@@ -7,6 +7,23 @@ class AppError implements Exception {
   final String code;
 }
 
+bool endsAccountSession(Object? error) {
+  final code = error is AppError
+      ? error.code
+      : error is FirebaseException
+      ? error.code
+      : null;
+  return const {
+    'account-deleting',
+    'account-unavailable',
+    'sign-in-required',
+    'user-not-found',
+    'user-disabled',
+    'user-token-expired',
+    'invalid-user-token',
+  }.contains(code);
+}
+
 String friendlyError(Object error) {
   final code = error is AppError
       ? error.code

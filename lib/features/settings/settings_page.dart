@@ -59,18 +59,19 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     if (busy) return;
     final auth = ref.read(authRepositoryProvider);
     final api = ref.read(apiProvider);
-    final accepted = await showDialog<bool>(
+    await showDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (_) => AccountDeletionDialog(
         onDelete: (password) async {
           await auth.reauthenticate(password);
           await api.deleteAccount();
+          // Finish the session here, not after the dialog's route future.
+          // A profile refresh may already have removed that route.
+          await auth.signOut();
         },
       ),
     );
-    if (accepted != true) return;
-    await auth.signOut();
   }
 
   @override

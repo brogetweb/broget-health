@@ -142,7 +142,12 @@ test('reminder preferences and memory are owner scoped', async () => {
 test('account deletion requires recent login and removes data and images through the worker', async () => {
   assert.equal((await call('old-login', 'delete', '/account').send({ confirmation: 'DELETE' })).status, 401);
   const upload = await call('delete-user', 'post', '/media').send({ image: photo }); assert.equal(upload.status, 200);
-  const result = await call('delete-user', 'delete', '/account').send({ confirmation: 'DELETE' }); assert.equal(result.status, 200);
+  const result = await call('delete-user', 'delete', '/account').send({ confirmation: 'DELETE' }); assert.equal(result.status, 202);
+  assert.equal(result.body.deletionQueued, true);
+  assert.equal(authDeleted.has('delete-user'), false, 'HTTP acknowledgement must not wait for external cleanup');
+  assert.equal((await database.db.collection('cleanupJobs').findOne({ id: 'account:delete-user' })).status, 'pending');
+  assert.equal((await call('delete-user', 'get', '/meals')).status, 403);
+  await worker.run();
   assert.equal(revoked.has('delete-user'), true); assert.equal(authDeleted.has('delete-user'), true);
   assert.equal(await database.db.collection('mediaAssets').countDocuments({ userId: 'delete-user' }), 0);
   assert.equal((await call('delete-user', 'get', '/meals')).status, 403);

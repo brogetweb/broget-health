@@ -9,6 +9,7 @@ import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'core/config/app_config.dart';
+import 'core/errors/app_error.dart';
 import 'core/theme/app_theme.dart';
 import 'data/repositories/repositories.dart';
 import 'routing/app_router.dart';
@@ -97,6 +98,21 @@ class HealthBrogetApp extends ConsumerWidget {
       }
     });
     ref.listen(profileProvider, (previous, next) {
+      final uid = ref.read(sessionProvider).value?.uid;
+      final error = next.error;
+      final invalidSession = endsAccountSession(error);
+      if (uid != null &&
+          (invalidSession ||
+              !next.isLoading &&
+                  next.value?.userId == uid &&
+                  next.value?.deleting == true)) {
+        // Recover from an accepted deletion even if the request's response was
+        // lost, or Firebase revoked the session before the UI received it.
+        unawaited(
+          ref.read(authRepositoryProvider).signOut().catchError((Object _) {}),
+        );
+        return;
+      }
       if (next.value?.health != null && previous?.value?.health == null) {
         // A best-effort in-app check only. FCM background delivery is separate.
         unawaited(

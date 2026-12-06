@@ -1,6 +1,7 @@
 import '../../services/api_watch.dart';
 import '../../core/config/password_policy.dart';
 import '../../core/config/form_validation.dart';
+import '../../core/errors/app_error.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/models.dart';
@@ -15,12 +16,19 @@ final sessionProvider = StreamProvider<User?>(
 final userRepositoryProvider = Provider(
   (ref) => UserRepository(ref.watch(apiProvider)),
 );
-final profileProvider = StreamProvider<UserProfile?>((ref) {
-  final user = ref.watch(sessionProvider).value;
-  return user == null
-      ? Stream.value(null)
-      : ref.watch(userRepositoryProvider).watch(user.uid);
-});
+final profileProvider = StreamProvider<UserProfile?>(
+  (ref) {
+    // Reauthentication emits a new User for the same account. Replacing this
+    // stream then would unmount the router/dialog while deletion is in flight.
+    final uid = ref.watch(sessionProvider.select((value) => value.value?.uid));
+    return uid == null
+        ? Stream.value(null)
+        : ref.watch(userRepositoryProvider).watch(uid);
+  },
+  retry: (attempt, error) => endsAccountSession(error)
+      ? null
+      : ProviderContainer.defaultRetry(attempt, error),
+);
 final mealRepositoryProvider = Provider(
   (ref) => MealRepository(ref.watch(apiProvider)),
 );
@@ -35,15 +43,15 @@ class SelectedDay extends Notifier<DateTime> {
 }
 
 final dailyMealsProvider = StreamProvider<List<Meal>>((ref) {
-  final user = ref.watch(sessionProvider).value;
-  if (user == null) return Stream.value([]);
+  final uid = ref.watch(sessionProvider.select((value) => value.value?.uid));
+  if (uid == null) return Stream.value([]);
   final day = ref.watch(selectedDayProvider);
   return ref
       .watch(mealRepositoryProvider)
-      .watchRange(user.uid, day, DateTime(day.year, day.month, day.day + 1));
+      .watchRange(uid, day, DateTime(day.year, day.month, day.day + 1));
 });
 final settingsProvider = StreamProvider<AppSettings>((ref) {
-  final uid = ref.watch(sessionProvider).value?.uid;
+  final uid = ref.watch(sessionProvider.select((value) => value.value?.uid));
   return uid == null
       ? Stream.value(const AppSettings())
       : ref.watch(userRepositoryProvider).settings(uid);
@@ -52,7 +60,7 @@ final chatRepositoryProvider = Provider(
   (ref) => ChatRepository(ref.watch(apiProvider)),
 );
 final chatProvider = StreamProvider<List<ChatMessage>>((ref) {
-  final uid = ref.watch(sessionProvider).value?.uid;
+  final uid = ref.watch(sessionProvider.select((value) => value.value?.uid));
   return uid == null
       ? Stream.value([])
       : ref.watch(chatRepositoryProvider).watch(uid);
