@@ -49,7 +49,7 @@
         ]
       },
       {
-        "source": "/{login,register,forgot-password,onboarding}",
+        "source": "/{login,register,forgot-password,onboarding,admin,admin/**}",
         "headers": [
           {
             "key": "X-Robots-Tag",
@@ -67,7 +67,7 @@
         ]
       },
       {
-        "source": "/{main.dart.js,flutter_bootstrap.js,flutter.js,sw.js,manifest.json,favicon.png}",
+        "source": "/{main.dart.js,flutter_bootstrap.js,flutter.js,sw.js,firebase-messaging-sw.js,firebase-push-config.js,manifest.json,favicon.png}",
         "headers": [
           {
             "key": "Cache-Control",
@@ -87,5 +87,19 @@
       "port": 4000
     },
     "singleProjectMode": true
-  }
+  },
+  "functions": [
+    {
+      "source": "backend",
+      "codebase": "health-broget",
+      "runtime": "nodejs22",
+      "ignore": [
+        "node_modules",
+        ".env*",
+        "test",
+        "*.log",
+        ".git"
+      ]
+    }
+  ]
 }

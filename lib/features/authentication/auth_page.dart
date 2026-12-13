@@ -98,7 +98,9 @@ class _AuthPageState extends ConsumerState<AuthPage> {
   Widget build(BuildContext context) {
     final register = widget.mode == 'register',
         reset = widget.mode == 'forgot-password';
-    final title = register
+    final title = widget.mode == 'admin-login'
+        ? 'Health Broget administration'
+        : register
         ? 'Make room for a healthier you.'
         : reset
         ? 'Let’s get you back in.'

@@ -24,7 +24,9 @@ The worker uses leases and retries and can resume after restarts. An account-del
 
 Structured AI responses are schema-validated. Deterministic meal totals drive daily/monthly/yearly reports. Bounded history/notes/reports form context, and tools query only the verified owner's records. Proposed writes always require user confirmation. Canonical AI nutrition snapshots cannot be substituted across users or overwritten by altered client estimates; edits are explicitly user-entered label values.
 
-Reminder generation respects consent, preferences and quiet hours; duplicate reminders and user actions have stable keys. No FCM delivery or measured movement is claimed.
+Reminder generation respects consent, category schedules, logged meals/water, quiet hours and daily limits. A five-minute Firebase scheduled Function reads MongoDB independently of Render, generates durable inbox/outbox records and dispatches generic FCM payloads to registered devices. Per-device delivery records and bounded retries reduce duplicates; FCM acceptance does not prove display. Water entries are owner-scoped and deletion-fenced. Movement is optional and not measured. See [push and administrator setup](docs/PUSH_ADMIN_SETUP.md).
+
+The `/admin` portal uses server-side Firebase custom claims plus a MongoDB administrator registry. Verified email is required, mutations require recent authentication, and sensitive reads/changes are audited. A private CLI bootstraps the first explicitly selected administrator; no public promotion endpoint exists.
 
 ## Deployment
 

@@ -2,14 +2,19 @@ import '../../services/api_watch.dart';
 import '../../core/config/password_policy.dart';
 import '../../core/config/form_validation.dart';
 import '../../core/errors/app_error.dart';
+import '../../services/push_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/models.dart';
 import '../../services/ai/health_broget_service.dart';
 
-final authRepositoryProvider = Provider(
-  (ref) => AuthRepository(FirebaseAuth.instance),
-);
+final Provider<AuthRepository> authRepositoryProvider =
+    Provider<AuthRepository>(
+      (ref) => AuthRepository(
+        FirebaseAuth.instance,
+        beforeSignOut: () => ref.read(pushServiceProvider).unregister(),
+      ),
+    );
 final sessionProvider = StreamProvider<User?>(
   (ref) => ref.watch(authRepositoryProvider).changes,
 );
@@ -67,8 +72,9 @@ final chatProvider = StreamProvider<List<ChatMessage>>((ref) {
 });
 
 class AuthRepository {
-  AuthRepository(this.auth);
+  AuthRepository(this.auth, {this.beforeSignOut});
   final FirebaseAuth auth;
+  final Future<void> Function()? beforeSignOut;
   Stream<User?> get changes => auth.userChanges();
   Future<void> login(String email, String password) async {
     await auth.signInWithEmailAndPassword(
@@ -113,7 +119,13 @@ class AuthRepository {
     return user.emailVerified;
   }
 
-  Future<void> signOut() => auth.signOut();
+  Future<void> signOut() async {
+    try {
+      await beforeSignOut?.call().timeout(const Duration(seconds: 5));
+    } catch (_) {}
+    await auth.signOut();
+  }
+
   Future<void> reauthenticate(String password) async {
     final user = auth.currentUser!;
     await user.reauthenticateWithCredential(

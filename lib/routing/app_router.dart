@@ -13,6 +13,8 @@ import '../features/reports/reports_page.dart';
 import '../features/chatbot/assistant_page.dart';
 import '../features/settings/settings_page.dart';
 import '../features/notifications/notifications_page.dart';
+import '../features/notifications/water_page.dart';
+import '../features/admin/admin_page.dart';
 
 String? routeRedirect({
   required String path,
@@ -51,6 +53,12 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final session = ref.read(sessionProvider),
           profile = ref.read(profileProvider);
+      if (state.uri.path.startsWith('/admin')) {
+        if (session.isLoading || session.hasError) return null;
+        if (session.value == null)
+          return state.uri.path == '/admin/login' ? null : '/admin/login';
+        return state.uri.path == '/admin/login' ? '/admin' : null;
+      }
       if (session.isLoading ||
           session.hasError ||
           session.value != null && (profile.isLoading || profile.hasError)) {
@@ -66,6 +74,11 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     errorBuilder: (context, state) => const PublicPage(path: '/404'),
     routes: [
+      GoRoute(path: '/admin', builder: (_, _) => const AdminPage()),
+      GoRoute(
+        path: '/admin/login',
+        builder: (_, _) => const AuthPage(mode: 'admin-login'),
+      ),
       ...[
         '/',
         '/about',
@@ -128,6 +141,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/app/notifications',
             builder: (context, state) => const NotificationsPage(),
           ),
+          GoRoute(path: '/app/water', builder: (_, _) => const WaterPage()),
         ],
       ),
     ],

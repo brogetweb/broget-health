@@ -15,7 +15,7 @@ const profileSchema = z.object({ name: nameSchema, health: healthSchema.nullable
 // This prevents a concurrent operation from recreating data after deletion begins.
 export async function activeOwner(db, session, userId) {
   const user = await db.collection('users').findOneAndUpdate(
-    { userId: ownerId(userId), deleting: false }, { $inc: { revision: 1 } },
+    { userId: ownerId(userId), deleting: false, disabled: { $ne: true } }, { $inc: { revision: 1 } },
     { session, returnDocument: 'after' },
   );
   if (!user) throw new StoreError(403, 'account-unavailable');
@@ -69,6 +69,8 @@ export function userStore(database) {
     async beginDeletion(userId) {
       ownerId(userId);
       await database.transaction(async (db, session) => {
+        await db.collection('systemState').updateOne({ id: 'admin-role-lock' }, { $inc: { revision: 1 } }, { session, upsert: true });
+        if (await db.collection('adminAccounts').findOne({ userId, enabled: true }, { session })) throw new StoreError(409, 'protected-admin-account');
         const now = new Date();
         const user = await db.collection('users').findOne({ userId }, { session });
         if (!user) throw new StoreError(403, 'account-unavailable');

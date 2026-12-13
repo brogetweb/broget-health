@@ -15,6 +15,7 @@ bool endsAccountSession(Object? error) {
       : null;
   return const {
     'account-deleting',
+    'account-disabled',
     'account-unavailable',
     'sign-in-required',
     'user-not-found',
@@ -89,7 +90,7 @@ String friendlyError(Object error) {
       'Verify your email before using the assistant or food search.',
     'sign-in-required' => 'Your session has expired. Please sign in again.',
     'requires-recent-login' || 'recent-login-required' =>
-      'For your security, sign in again before deleting your account.',
+      'For your security, sign in again before continuing.',
     'assistant-not-configured' =>
       'The assistant is not connected yet. You can still log meals manually.',
     'nutrition-not-configured' =>
@@ -105,6 +106,13 @@ String friendlyError(Object error) {
       'There are too many meals in this range. Choose a shorter period.',
     'invalid-input' =>
       'Some information is invalid. Check your entries and try again.',
+    'protected-admin-account' =>
+      'This administrator account is protected. Revoke its role before disabling or deleting it.',
+    'verified-account-required' =>
+      'Choose an enabled account with a verified email address.',
+    'account-email-exists' => 'An account already uses this email address.',
+    'super-admin-required' =>
+      'Your account does not have administrator access.',
     'account-deleting' =>
       'Account deletion is in progress. Open settings to retry deletion.',
     _ =>

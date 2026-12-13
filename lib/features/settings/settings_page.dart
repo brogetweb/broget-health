@@ -13,6 +13,7 @@ import '../../services/ai/health_broget_service.dart';
 import '../../widgets/common.dart';
 import 'personalization_panel.dart';
 import 'account_deletion_dialog.dart';
+import '../notifications/push_settings.dart';
 
 class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({super.key});
@@ -157,7 +158,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       ),
                 title: const Text('Allow personalized reminders'),
                 subtitle: const Text(
-                  'Allow private inbox reminders based on the routine you choose below. FCM push delivery is not connected yet.',
+                  'Create scheduled reminders in your inbox. Registered devices also receive push notifications when permitted.',
                 ),
               ),
               ListTile(
@@ -184,6 +185,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           ),
         ),
       ),
+      const PushSettings(),
       const PersonalizationPanel(),
       Panel(
         child: Column(
@@ -198,6 +200,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               (Icons.description_outlined, 'Terms of service', '/terms'),
               (Icons.info_outline, 'About Health Broget', '/about'),
               (Icons.android, 'Android application', '/download'),
+              (Icons.admin_panel_settings_outlined, 'Administration', '/admin'),
             ].map(
               (item) => ListTile(
                 contentPadding: EdgeInsets.zero,

@@ -20,6 +20,7 @@ abstract final class AppConfig {
   );
   static const downloadUrl = String.fromEnvironment('APP_DOWNLOAD_URL');
   static const recaptcha = String.fromEnvironment('RECAPTCHA_SITE_KEY');
+  static const vapidKey = String.fromEnvironment('FCM_VAPID_KEY');
   static bool get production => environment != 'development';
   static const firebase = FirebaseOptions(
     apiKey: kIsWeb

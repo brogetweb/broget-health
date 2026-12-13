@@ -79,7 +79,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
   Widget build(BuildContext context) => PageBody(
     title: 'A little nudge, when you want it.',
     subtitle:
-        'Your private reminder history. FCM push delivery will be connected later.',
+        'Your food, water and routine reminders, saved in one private inbox.',
     action: IconButton(
       tooltip: 'Check reminders',
       onPressed: busy ? null : () => load(reset: true),
@@ -88,7 +88,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     children: [
       const Panel(
         child: Text(
-          'Reminders are created from your saved preferences and recorded meal information when you open or refresh this inbox. An unrecorded meal is not treated as proof that you did not eat. Push delivery is not active yet.',
+          'Reminders are scheduled from your preferences and recorded food and water. Enable device notifications in Settings for popups. Missing entries do not prove you have not eaten or drunk water.',
         ),
       ),
       if (error != null)
@@ -119,7 +119,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
               Text(entry['reason']),
               const SizedBox(height: 8),
               Text(
-                '${DateFormat('d MMM yyyy · h:mm a').format(DateTime.parse(entry['createdAt']).toLocal())} · ${entry['status']} · Push not connected',
+                '${DateFormat('d MMM yyyy · h:mm a').format(DateTime.parse(entry['createdAt']).toLocal())} · ${entry['status']} · Push: ${entry['pushStatus'] ?? 'inbox only'}',
               ),
               if (!['dismissed', 'completed'].contains(entry['status']))
                 Wrap(

@@ -2,12 +2,18 @@
 export const userCollections = Object.freeze([
   'meals', 'chatMessages', 'chatTurns', 'dailySummaries', 'summaryContributions',
   'reportState', 'preferences', 'assistantMemory', 'notifications',
-  'engagementEvents', 'reportNarratives', 'analyses', 'scanFoods', 'mediaAssets',
+  'engagementEvents', 'reportNarratives', 'analyses', 'scanFoods', 'mediaAssets', 'waterEntries', 'pushDevices', 'pushDeliveries',
 ]);
 
 const unique = (key, name) => ({ key, name, unique: true });
 const expiry = { key: { expiresAt: 1 }, name: 'expires_at', expireAfterSeconds: 0 };
 export const indexes = Object.freeze({
+  waterEntries: [unique({ userId: 1, id: 1 }, 'user_water'), { key: { userId: 1, date: 1, recordedAt: -1 }, name: 'user_water_date' }],
+  pushDevices: [unique({ tokenHash: 1 }, 'device_token'), { key: { userId: 1 }, name: 'user_devices' }, expiry],
+  pushDeliveries: [unique({ userId: 1, notificationId: 1, tokenHash: 1 }, 'notification_device'), expiry],
+  adminAccounts: [unique({ userId: 1 }, 'admin_identity')],
+  adminAudit: [unique({ id: 1 }, 'audit_identity'), { key: { createdAt: -1, id: -1 }, name: 'audit_time' }],
+  systemState: [unique({ id: 1 }, 'system_identity')],
   users: [unique({ userId: 1 }, 'user_identity')],
   meals: [unique({ userId: 1, id: 1 }, 'user_meal'),
     { key: { userId: 1, eatenAt: -1, id: -1 }, name: 'user_meal_time' },
@@ -21,6 +27,7 @@ export const indexes = Object.freeze({
   preferences: [unique({ userId: 1, id: 1 }, 'user_preferences')],
   assistantMemory: [unique({ userId: 1 }, 'user_memory')],
   notifications: [unique({ userId: 1, id: 1 }, 'user_reminder'),
+    { key: { pushStatus: 1, pushDueAt: 1 }, name: 'push_due' },
     { key: { userId: 1, createdAt: -1, id: -1 }, name: 'user_reminder_time' }],
   engagementEvents: [unique({ userId: 1, id: 1 }, 'user_event'),
     { key: { userId: 1, createdAt: -1, id: -1 }, name: 'user_event_time' }],

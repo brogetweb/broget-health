@@ -21,3 +21,10 @@ for (const [path, title, description] of [
   const page = html.replace('<title>Health Broget · Everyday nutrition, understood.</title>', `<title>${title}</title>`).replace('content="Photo-assisted food logging, private nutrition tracking and insights for your everyday routine."', `content="${description}"`).replace('<h1>Everyday nutrition, understood.</h1>', `<h1>${title}</h1>`);
   await writeFile(new URL(`${path}.html`, root), page);
 }
+
+// FCM configuration contains public Firebase client identifiers only.
+try {
+  const config = JSON.parse((await readFile(new URL('../config/production.local.json', import.meta.url), 'utf8')).replace(/^\uFEFF/, ''));
+  const publicConfig = {apiKey:config.FIREBASE_API_KEY,authDomain:config.FIREBASE_AUTH_DOMAIN,projectId:config.FIREBASE_PROJECT_ID,messagingSenderId:config.FIREBASE_MESSAGING_SENDER_ID,appId:config.FIREBASE_APP_ID};
+  await writeFile(new URL('firebase-push-config.js', root), 'self.HEALTH_FIREBASE_CONFIG = '+JSON.stringify(publicConfig)+';');
+} catch { throw new Error('Production Firebase web configuration is required to prepare FCM.'); }

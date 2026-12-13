@@ -1,6 +1,6 @@
 # Health Broget
 
-Flutter Android/web nutrition journal with photo estimates, an assistant, daily/monthly/yearly reports and an in-app reminder inbox.
+Flutter Android/web nutrition journal with photo estimates, an assistant, reports, a water journal, scheduled push reminders and a secured super-admin portal.
 
 [Website](https://broget-health-ai.web.app) · [Deployment guide](docs/RENDER.md) · [Architecture](ARCHITECTURE.md) · [Security policy](docs/SECURITY.md)
 
@@ -9,7 +9,7 @@ Flutter Android/web nutrition journal with photo estimates, an assistant, daily/
 - Firebase Authentication manages accounts, verification and password-reset emails. Firebase App Check protects the production API.
 - MongoDB stores all application data. Flutter accesses it only through the authenticated Node.js API.
 - Cloudinary stores optional meal photos with authenticated delivery. The API checks ownership before issuing a 60-second signed download link.
-- Render hosts the Node.js backend at `/api`. The existing Firebase Hosting website and Firebase Authentication project are retained. Firestore, Firebase Storage and Cloud Functions are not used for application data.
+- Render hosts the Node.js backend at `/api`. Firebase Hosting and Firebase Authentication are retained. A scheduled Firebase Function generates and dispatches reminders from MongoDB. Firestore and Firebase Storage are not used.
 - AI and optional USDA nutrition search credentials stay on the backend.
 
 The migration starts with an empty MongoDB database and keeps the existing Firebase Auth project (`broget-health-ai`). Existing Auth users can keep signing in and complete fresh MongoDB profiles. Old Firestore records are not imported or deleted by this repository. Do not point old APKs at the new API contract; release the updated app after configuration and acceptance testing.
@@ -72,7 +72,7 @@ Keep the existing private Android signing key so users can install future update
 - Assistant context uses bounded recent history and summaries, with owner-scoped date tools. AI changes require user confirmation.
 - REST views refresh after successful mutations, when returning to the app and periodically while foregrounded. Data from an old signed-in account is discarded.
 - Account deletion first locks writes, then a retryable worker deletes Cloudinary assets, MongoDB data and Firebase identity. A minimal deletion tombstone prevents stale tokens from recreating data. The UI reports deletion as requested, not immediate completion.
-- Reminders are in-app only. Scheduled FCM background notifications remain a separate future feature.
+- Opt-in meal, water, movement, journal and weekly reminders are saved in MongoDB and sent through FCM to registered devices. See [push and administrator setup](docs/PUSH_ADMIN_SETUP.md) for permissions, deployment and delivery limits.
 - Firebase, MongoDB, Cloudinary, Render and the AI provider have independent pricing and quotas. Migrating databases does not fix exhausted AI quota.
 
 Never paste credentials into issues, commits or chat. Rotate credentials that were exposed in shared messages before production use.

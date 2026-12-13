@@ -11,16 +11,20 @@ import { StoreError, ownerId } from './mongo/errors.js';
 import { nutritionStore } from './nutrition.js';
 import { assistantTools } from './tools.js';
 import { compactReport } from './compact_report.js';
+import { adminRouter } from './admin.js';
+import { waterStore } from './mongo/water.js';
+import { pushStore } from './push.js';
 import { normalizePhoto } from './media.js';
 import { provider } from './provider.js';
 import { AiTransportError } from './ai_transport.js';
 import { scanSchema, chatSchema, mealSchema, directAnswer, foodSchema, dateRangeSchema } from './contracts.js';
-import { reportRangeSchema, timeZoneSchema } from './calendar.js';
+import { reportRangeSchema, timeZoneSchema, calendarDateSchema } from './calendar.js';
 
 export function createApp({ database, identity, media, worker, publicAppOrigin, allowedOrigins = [publicAppOrigin], production = true, ai = provider, nutrition = nutritionStore(database) }) {
   const app = express(), api = express.Router(), { db } = database;
   const users = userStore(database), meals = mealStore(database), chat = chatStore(database), reminders = reminderStore(database);
   const tools = assistantTools(database, meals, users, nutrition);
+  const water = waterStore(database), push = pushStore(database);
   app.disable('x-powered-by');
   if (production) app.set('trust proxy', 1);
   app.use((req, res, next) => {
@@ -45,7 +49,8 @@ export function createApp({ database, identity, media, worker, publicAppOrigin, 
       let claims;
       try { claims = await identity.verifyToken(token); }
       catch { throw new StoreError(401, 'sign-in-required'); }
-      req.uid = ownerId(claims.uid); req.authTime = claims.auth_time; req.admin = claims.admin === true;
+      req.uid = ownerId(claims.uid); req.authTime = claims.auth_time; req.admin = claims.superAdmin === true;
+      req.superAdmin = claims.superAdmin === true; req.emailVerified = claims.email_verified === true;
       if (production) {
         const token = req.headers['x-firebase-appcheck'];
         if (typeof token !== 'string' || !token) throw new StoreError(403, 'attestation-required');
@@ -54,6 +59,7 @@ export function createApp({ database, identity, media, worker, publicAppOrigin, 
       await consumeQuota(database, req.uid, 'requests', 600);
       req.profile = await db.collection('users').findOne({ userId: req.uid }, { projection: { _id: 0, revision: 0 } })
         ?? await users.ensure(req.uid, claims.name ?? '');
+      if (req.profile.disabled) throw new StoreError(403, 'account-disabled');
       if (req.profile.deleting && !((req.method === 'GET' && req.path === '/profile') || (req.method === 'DELETE' && req.path === '/account'))) {
         throw new StoreError(403, 'account-deleting');
       }
@@ -78,6 +84,15 @@ export function createApp({ database, identity, media, worker, publicAppOrigin, 
   });
   api.get('/settings', async (req, res) => res.json(await users.preferences(req.uid)));
   api.put('/settings', async (req, res) => res.json(await users.savePreferences(req.uid, req.body)));
+  api.use('/admin', adminRouter(database, identity));
+  api.put('/push/devices', async (req, res) => { await push.register(req.uid, req.body); res.json({ ok: true }); });
+  api.delete('/push/devices', async (req, res) => { await push.unregister(req.uid, req.body); res.json({ ok: true }); });
+  api.get('/water', async (req, res) => {
+    const { date } = z.object({ date: calendarDateSchema }).strict().parse(req.query);
+    res.json(await water.day(req.uid, date));
+  });
+  api.post('/water', async (req, res) => { await water.add(req.uid, req.body); res.status(201).json({ ok: true }); });
+  api.delete('/water/:id', async (req, res) => { await water.remove(req.uid, req.params.id); res.json({ ok: true }); });
   api.get('/meals', async (req, res) => {
     if ('start' in req.query || 'end' in req.query) {
       const range = dateRangeSchema.parse(req.query); res.json({ meals: await meals.range(req.uid, range.start, range.end) });
@@ -179,11 +194,11 @@ export function createApp({ database, identity, media, worker, publicAppOrigin, 
   api.put('/reminders/preferences', async (req, res) => { await reminders.savePreferences(req.uid, req.body); res.json({ ok: true }); });
   api.post('/notifications/check', async (req, res) => { z.object({}).strict().parse(req.body); await consumeQuota(database, req.uid, 'reminder-check', 30); res.json(await reminders.generate(req.uid)); });
   api.get('/notifications', async (req, res) => {
-    const { cursor } = z.object({ cursor: z.string().regex(/^\d{4}-\d{2}-\d{2}_(meal|movement)$/).optional() }).strict().parse(req.query);
+    const { cursor } = z.object({ cursor: z.string().regex(/^[A-Za-z0-9_-]{1,100}$/).optional() }).strict().parse(req.query);
     res.json(await reminders.page(req.uid, cursor));
   });
   api.post('/notifications/:id/action', async (req, res) => {
-    const id = z.string().regex(/^\d{4}-\d{2}-\d{2}_(meal|movement)$/).parse(req.params.id);
+    const id = z.string().regex(/^[A-Za-z0-9_-]{1,100}$/).parse(req.params.id);
     const { action } = z.object({ action: z.enum(['opened', 'dismissed', 'completed']) }).strict().parse(req.body);
     await reminders.action(req.uid, id, action); res.json({ ok: true });
   });

@@ -44,4 +44,12 @@ Optional analytics and crash collection are initially disabled and require user 
 - Use Node.js 22, dependency audits and the checks in the [README](../README.md). Integration tests use disposable local MongoDB instances and test doubles rather than production user data.
 - Follow the [Render deployment guide](RENDER.md), verify health/attestation and perform browser/device acceptance before distributing a release.
 
+## Push and administrative access
+
+FCM device tokens are private, owner-scoped MongoDB records with expiry and a ten-device limit. Signing out removes registration where possible; account deletion purges tokens and delivery records. OS notification payloads contain generic text, without meal contents, health goals or water totals. Account preferences and OS permission are independent requirements.
+
+The scheduled Function uses a Secret Manager MongoDB URI and its Google runtime identity for FCM. It receives no AI or Cloudinary secret. Per-device delivery records, bounded retries and collapse identifiers reduce duplicates, but delivery is not exactly-once and FCM acceptance does not prove display.
+
+The admin API requires verified Firebase authentication, a server-issued `superAdmin` claim and an enabled MongoDB admin registry entry. Mutations require authentication within five minutes. A private CLI bootstraps only the first explicitly chosen verified account. Role updates are serialized; self-demotion/deletion is blocked, and enabled administrators must be demoted before disable/delete actions. Sensitive record views and mutations are audited. Audit records intentionally survive account deletion and require an operator retention policy. See [setup](PUSH_ADMIN_SETUP.md).
+
 The deployed privacy policy and terms still require the service operator's actual legal identity, contact information, processing/retention details and applicable rights. Source code alone cannot establish those legal or operational facts.

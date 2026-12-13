@@ -15,6 +15,8 @@ import 'data/repositories/repositories.dart';
 import 'routing/app_router.dart';
 import 'widgets/common.dart';
 import 'services/ai/health_broget_service.dart';
+import 'services/push_service.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,6 +24,8 @@ Future<void> main() async {
   try {
     AppConfig.validate();
     await Firebase.initializeApp(options: AppConfig.firebase);
+    if (!kIsWeb && !AppConfig.emulators)
+      FirebaseMessaging.onBackgroundMessage(handleBackgroundMessage);
     if (AppConfig.emulators) {
       await FirebaseAuth.instance.useAuthEmulator(AppConfig.emulatorHost, 9099);
     } else {
@@ -88,6 +92,9 @@ class HealthBrogetApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.listen(sessionProvider, (previous, next) {
       final user = next.value;
+      if (previous?.value?.uid != user?.uid) {
+        unawaited(ref.read(pushServiceProvider).sessionChanged(user));
+      }
       if (user != null && previous?.value?.uid != user.uid) {
         unawaited(
           ref
@@ -130,6 +137,7 @@ class HealthBrogetApp extends ConsumerWidget {
     });
     return MaterialApp.router(
       title: 'Health Broget',
+      scaffoldMessengerKey: appMessengerKey,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       routerConfig: ref.watch(routerProvider),

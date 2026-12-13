@@ -227,6 +227,7 @@ class AppShell extends ConsumerWidget {
     ('/app', 'Overview', Icons.space_dashboard_outlined),
     ('/app/scan', 'Scan food', Icons.document_scanner_outlined),
     ('/app/meals', 'Meals', Icons.restaurant_outlined),
+    ('/app/water', 'Water', Icons.water_drop_outlined),
     ('/app/reports', 'Reports', Icons.insights_outlined),
     ('/app/assistant', 'Assistant', Icons.auto_awesome_outlined),
     ('/app/profile', 'Profile', Icons.person_outline),

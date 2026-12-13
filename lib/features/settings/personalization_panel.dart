@@ -80,6 +80,26 @@ class _PersonalizationPanelState extends ConsumerState<PersonalizationPanel> {
     ),
     onChanged: busy ? null : (v) => setState(() => preferences![key] = v),
   );
+  Widget number(String key, String label, List<int> values) {
+    final current = preferences![key] as int;
+    final options = {...values, current}.toList()..sort();
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: DropdownButtonFormField<int>(
+        initialValue: current,
+        decoration: InputDecoration(labelText: label),
+        items: options
+            .map(
+              (value) => DropdownMenuItem(value: value, child: Text('$value')),
+            )
+            .toList(),
+        onChanged: busy
+            ? null
+            : (value) => setState(() => preferences![key] = value),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (error != null) return ErrorPanel(error: error!, retry: load);
@@ -114,7 +134,7 @@ class _PersonalizationPanelState extends ConsumerState<PersonalizationPanel> {
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const Text(
-            'Enable personalized reminders above, then choose the kinds you want. Times use your fixed reporting timezone. FCM push delivery is not connected yet; reminders appear in your private inbox.',
+            'Enable personalized reminders above, then choose your routine. Times use your journal timezone. Missing entries do not prove you have not eaten or drunk water.',
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
@@ -122,11 +142,52 @@ class _PersonalizationPanelState extends ConsumerState<PersonalizationPanel> {
             onChanged: busy
                 ? null
                 : (v) => setState(() => preferences!['mealReminders'] = v),
-            title: const Text('Remind me about an unrecorded dinner'),
+            title: const Text('Remind me about unrecorded meals'),
             subtitle: const Text(
               'An absent log does not mean you have not eaten.',
             ),
           ),
+          for (final entry in {
+            'breakfast': 'Breakfast',
+            'lunch': 'Lunch',
+            'dinner': 'Dinner',
+            'snack': 'Snacks',
+            'waterReminders': 'Water reminders',
+            'journalReminders': 'Evening journal review',
+            'weeklyReports': 'Monday report reminder',
+          }.entries)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: preferences![entry.key] == true,
+              title: Text(entry.value),
+              onChanged: busy
+                  ? null
+                  : (value) => setState(() => preferences![entry.key] = value),
+            ),
+          number('waterGoalMl', 'Chosen daily water goal (ml)', [
+            for (var n = 500; n <= 5000; n += 250) n,
+          ]),
+          number('waterIntervalMinutes', 'Water reminder interval (minutes)', [
+            60,
+            90,
+            120,
+            180,
+            240,
+            300,
+            360,
+          ]),
+          number('mealDelayMinutes', 'Remind after scheduled meal (minutes)', [
+            0,
+            15,
+            30,
+            45,
+            60,
+            90,
+            120,
+          ]),
+          number('dailyLimit', 'Maximum reminders each day', [
+            for (var n = 1; n <= 12; n++) n,
+          ]),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: preferences!['movementReminders'],
@@ -145,7 +206,12 @@ class _PersonalizationPanelState extends ConsumerState<PersonalizationPanel> {
               runSpacing: 16,
               children:
                   [
-                        hour('mealHour', 'Meal log reminder'),
+                        hour('mealHour', 'Dinner time'),
+                        hour('breakfastHour', 'Breakfast time'),
+                        hour('lunchHour', 'Lunch time'),
+                        hour('snackHour', 'Snack time'),
+                        hour('journalHour', 'Evening review'),
+                        hour('weeklyHour', 'Monday report'),
                         hour('movementHour', 'Movement reminder'),
                         hour('quietStart', 'Quiet hours start'),
                         hour('quietEnd', 'Quiet hours end'),
