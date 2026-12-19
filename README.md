@@ -7,6 +7,7 @@ Flutter Android/web nutrition journal with photo estimates, an assistant, report
 ## Current stack
 
 - Firebase Authentication manages accounts, verification and password-reset emails. Firebase App Check protects the production API.
+- Google sign-in is available on web and Android. Android uses the registered release SHA-1 and refreshed Firebase OAuth configuration. Google-only accounts confirm sensitive actions with Google rather than a password.
 - MongoDB stores all application data. Flutter accesses it only through the authenticated Node.js API.
 - Cloudinary stores optional meal photos with authenticated delivery. The API checks ownership before issuing a 60-second signed download link.
 - Render hosts the Node.js backend at `/api`. Firebase Hosting and Firebase Authentication are retained. A scheduled Firebase Function generates and dispatches reminders from MongoDB. Firestore and Firebase Storage are not used.

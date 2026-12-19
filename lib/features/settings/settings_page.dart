@@ -64,6 +64,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       context: context,
       barrierDismissible: false,
       builder: (_) => AccountDeletionDialog(
+        useGoogle: auth.usesGoogleReauthentication,
         onDelete: (password) async {
           await auth.reauthenticate(password);
           await api.deleteAccount();

@@ -92,6 +92,9 @@ class _AdminPageState extends ConsumerState<AdminPage> {
         context: context,
         barrierDismissible: false,
         builder: (_) => _AdminConfirm(
+          useGoogle: ref
+              .read(authRepositoryProvider)
+              .usesGoogleReauthentication,
           action: action,
           target: target,
           phrase: phrase,
@@ -614,9 +617,11 @@ class _AdminConfirm extends StatefulWidget {
     required this.target,
     required this.phrase,
     required this.authenticate,
+    this.useGoogle = false,
   });
   final String action, target, phrase;
   final Future<void> Function(String) authenticate;
+  final bool useGoogle;
   @override
   State<_AdminConfirm> createState() => _AdminConfirmState();
 }
@@ -665,13 +670,18 @@ class _AdminConfirmState extends State<_AdminConfirm> {
               children: [
                 SelectableText('Account: ${widget.target}'),
                 const SizedBox(height: 12),
-                PasswordField(
-                  controller: password,
-                  focusNode: focus,
-                  label: 'Your administrator password',
-                  validator: (v) =>
-                      v == null || v.isEmpty ? 'Enter your password' : null,
-                ),
+                if (widget.useGoogle)
+                  const Text(
+                    'Confirm your identity with the same Google account before continuing.',
+                  ),
+                if (!widget.useGoogle)
+                  PasswordField(
+                    controller: password,
+                    focusNode: focus,
+                    label: 'Your administrator password',
+                    validator: (v) =>
+                        v == null || v.isEmpty ? 'Enter your password' : null,
+                  ),
                 TextFormField(
                   controller: confirmation,
                   decoration: InputDecoration(

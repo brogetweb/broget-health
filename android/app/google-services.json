@@ -12,7 +12,20 @@
           "package_name": "com.broget.broget_ai"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "311190934614-m6u1bbkcue8mv189flir3vod0gso9hn2.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.broget.broget_ai",
+            "certificate_hash": "6d788cac8f6ddcec16a89470a1c743285bd39e5c"
+          }
+        },
+        {
+          "client_id": "311190934614-el704egk9nms4i50rm7ep9b9uopegvsf.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCyt7ZhGBag05XtYn_PRqDyIfMRKWIqMM0"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "311190934614-el704egk9nms4i50rm7ep9b9uopegvsf.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

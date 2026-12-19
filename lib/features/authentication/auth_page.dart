@@ -30,6 +30,57 @@ class _AuthPageState extends ConsumerState<AuthPage> {
   final passwordFocus = FocusNode();
   final confirmationFocus = FocusNode();
   String? error;
+  Future<void> googleSignIn() async {
+    if (busy) return;
+    final consent = GlobalKey<FormState>();
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Continue with Google'),
+        content: SizedBox(
+          width: 420,
+          child: Form(
+            key: consent,
+            child: const Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Choose your Google account to securely sign in or create your Health Broget account.',
+                ),
+                SizedBox(height: 16),
+                TermsConsent(),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (consent.currentState!.validate()) Navigator.pop(ctx, true);
+            },
+            child: const Text('Continue with Google'),
+          ),
+        ],
+      ),
+    );
+    if (accepted != true || !mounted) return;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      await ref.read(authRepositoryProvider).signInWithGoogle();
+    } catch (e) {
+      if (mounted) setState(() => error = friendlyError(e));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   @override
   void dispose() {
     name.dispose();
@@ -263,6 +314,25 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                                     : 'Sign in',
                               ),
                       ),
+                      if (!reset) ...[
+                        const SizedBox(height: 16),
+                        const Row(
+                          children: [
+                            Expanded(child: Divider()),
+                            Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 12),
+                              child: Text('or'),
+                            ),
+                            Expanded(child: Divider()),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        OutlinedButton.icon(
+                          onPressed: busy ? null : googleSignIn,
+                          icon: const Icon(Icons.login),
+                          label: const Text('Continue with Google'),
+                        ),
+                      ],
                       if (!reset && !register)
                         TextButton(
                           onPressed: () => context.go('/forgot-password'),

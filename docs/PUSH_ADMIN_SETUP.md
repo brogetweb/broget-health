@@ -35,6 +35,6 @@ npm run admin:bootstrap -- --email YOUR_VERIFIED_ACCOUNT_EMAIL
 
 3. Sign out and back in to refresh the Firebase claim. Open `https://broget-health-ai.web.app/admin`; `/admin/login` uses the same Firebase account.
 4. The portal supports account lookup/pagination, creation and password-setup email, record review, profile-name updates, password resets, session revocation, disable/enable, queued permanent deletion, roles, targeted messages, notification status, audit history and global reminder pause.
-5. Mutations require recent password authentication and explicit confirmation. Administrators cannot disable/delete themselves or another enabled administrator; revoke the other role first. Password hashes, credentials and device tokens are never displayed.
+5. Mutations require recent authentication and explicit confirmation. Google-only accounts reauthenticate with the same Google identity; password accounts enter their password. Administrators cannot disable/delete themselves or another enabled administrator; revoke the other role first. Password hashes, credentials and device tokens are never displayed.
 
 Only the first administrator is bootstrapped through the CLI. Additional roles require an existing administrator. If claim assignment fails, retrying the same bootstrap account is permitted while no different administrator exists. Protect operator accounts and credentials; configure MFA and an audit retention policy. Audit records survive ordinary account deletion.

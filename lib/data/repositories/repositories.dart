@@ -4,6 +4,8 @@ import '../../core/config/form_validation.dart';
 import '../../core/errors/app_error.dart';
 import '../../services/push_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/models.dart';
 import '../../services/ai/health_broget_service.dart';
@@ -76,6 +78,40 @@ class AuthRepository {
   final FirebaseAuth auth;
   final Future<void> Function()? beforeSignOut;
   Stream<User?> get changes => auth.userChanges();
+  static Future<void>? _googleInitialization;
+  bool get usesGoogleReauthentication =>
+      auth.currentUser?.providerData.any((p) => p.providerId == 'google.com') ==
+          true &&
+      auth.currentUser?.providerData.any((p) => p.providerId == 'password') !=
+          true;
+  Future<OAuthCredential> _googleCredential() async {
+    _googleInitialization ??= GoogleSignIn.instance.initialize();
+    await _googleInitialization;
+    try {
+      final account = await GoogleSignIn.instance.authenticate();
+      final token = account.authentication.idToken;
+      if (token == null)
+        throw FirebaseAuthException(code: 'google-sign-in-unavailable');
+      return GoogleAuthProvider.credential(idToken: token);
+    } on GoogleSignInException catch (error) {
+      throw FirebaseAuthException(
+        code: error.code == GoogleSignInExceptionCode.canceled
+            ? 'google-sign-in-cancelled'
+            : 'google-sign-in-unavailable',
+      );
+    }
+  }
+
+  Future<void> signInWithGoogle() async {
+    if (kIsWeb) {
+      await auth.signInWithPopup(
+        GoogleAuthProvider()..setCustomParameters({'prompt': 'select_account'}),
+      );
+    } else {
+      await auth.signInWithCredential(await _googleCredential());
+    }
+  }
+
   Future<void> login(String email, String password) async {
     await auth.signInWithEmailAndPassword(
       email: email.trim(),
@@ -124,13 +160,31 @@ class AuthRepository {
       await beforeSignOut?.call().timeout(const Duration(seconds: 5));
     } catch (_) {}
     await auth.signOut();
+    if (!kIsWeb && _googleInitialization != null) {
+      try {
+        await GoogleSignIn.instance.signOut();
+      } catch (_) {}
+    }
   }
 
   Future<void> reauthenticate(String password) async {
     final user = auth.currentUser!;
-    await user.reauthenticateWithCredential(
-      EmailAuthProvider.credential(email: user.email!, password: password),
-    );
+    if (usesGoogleReauthentication) {
+      if (kIsWeb) {
+        await user.reauthenticateWithPopup(
+          GoogleAuthProvider()..setCustomParameters({
+            'prompt': 'select_account',
+            'login_hint': user.email ?? '',
+          }),
+        );
+      } else {
+        await user.reauthenticateWithCredential(await _googleCredential());
+      }
+    } else {
+      await user.reauthenticateWithCredential(
+        EmailAuthProvider.credential(email: user.email!, password: password),
+      );
+    }
     // The API checks auth_time, which must come from the refreshed ID token.
     await auth.currentUser!.getIdToken(true);
   }

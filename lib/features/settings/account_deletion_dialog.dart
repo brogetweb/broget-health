@@ -5,8 +5,13 @@ import '../../widgets/password_field.dart';
 import '../../widgets/required_label.dart';
 
 class AccountDeletionDialog extends StatefulWidget {
-  const AccountDeletionDialog({super.key, required this.onDelete});
+  const AccountDeletionDialog({
+    super.key,
+    required this.onDelete,
+    this.useGoogle = false,
+  });
   final Future<void> Function(String password) onDelete;
+  final bool useGoogle;
   @override
   State<AccountDeletionDialog> createState() => _AccountDeletionDialogState();
 }
@@ -58,18 +63,19 @@ class _AccountDeletionDialogState extends State<AccountDeletionDialog> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'Your account will be locked immediately. Your profile, meals, photos and chat will be permanently removed. Enter your current password and type DELETE to confirm.',
+                Text(
+                  'Your account will be locked immediately. Your profile, meals, photos and chat will be permanently removed. ${widget.useGoogle ? 'Confirm your identity with Google' : 'Enter your current password'} and type DELETE to confirm.',
                 ),
                 const SizedBox(height: 16),
-                PasswordField(
-                  controller: password,
-                  focusNode: passwordFocus,
-                  label: 'Current password',
-                  validator: (v) => v == null || v.isEmpty
-                      ? 'Enter your current password'
-                      : null,
-                ),
+                if (!widget.useGoogle)
+                  PasswordField(
+                    controller: password,
+                    focusNode: passwordFocus,
+                    label: 'Current password',
+                    validator: (v) => v == null || v.isEmpty
+                        ? 'Enter your current password'
+                        : null,
+                  ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: confirmation,
@@ -106,7 +112,13 @@ class _AccountDeletionDialogState extends State<AccountDeletionDialog> {
         ),
         FilledButton(
           onPressed: busy ? null : submit,
-          child: Text(busy ? 'Requesting deletion…' : 'Delete account'),
+          child: Text(
+            busy
+                ? 'Requesting deletion…'
+                : widget.useGoogle
+                ? 'Confirm with Google and delete'
+                : 'Delete account',
+          ),
         ),
       ],
     ),

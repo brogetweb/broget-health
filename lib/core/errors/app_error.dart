@@ -79,6 +79,20 @@ String friendlyError(Object error) {
     'weak-password' =>
       'Use at least $minimumPasswordLength characters for your password.',
     'invalid-email' => 'Enter a valid email address.',
+    'google-sign-in-cancelled' ||
+    'popup-closed-by-user' ||
+    'cancelled-popup-request' =>
+      'Google sign-in was cancelled. You can try again.',
+    'popup-blocked' =>
+      'Allow popups for Health Broget, then select Continue with Google again.',
+    'google-sign-in-unavailable' ||
+    'operation-not-allowed' ||
+    'unauthorized-domain' =>
+      'Google sign-in is unavailable. Please contact support or use email and password.',
+    'account-exists-with-different-credential' =>
+      'Sign in using your existing account method before connecting Google. Your account data has not changed.',
+    'user-mismatch' =>
+      'Choose the Google account already signed in to Health Broget.',
     'too-many-requests' || 'rate-limited' =>
       'You have made several requests. Please wait a little before trying again.',
     'network-request-failed' ||
